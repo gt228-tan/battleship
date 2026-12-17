@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battleship — Local &amp; Online 1v1</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🚢%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🚢</span>
+        <h1>BATTLESHIP</h1>
+        <span id="lobby-badge" class="lobby-badge hidden"></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-top-instructions" class="btn btn-ghost btn-sm" type="button">Instructions</button>
+        <button id="btn-top-reset" class="btn btn-danger-outline btn-sm hidden" type="button">Leave / Reset</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: MAIN MENU -->
+    <section id="screen-menu" class="screen card menu-card">
+      <p class="eyebrow">2-Player Grid Strategy</p>
+      <h2>Sink the Fleet in 20 Shots</h2>
+      <p class="subtitle">
+        Place 5 hidden ships on a 9×9 grid and outscore or outgun your opponent. Play together on one device or 1v1 online with a lobby code.
+      </p>
+      <div class="menu-actions">
+        <button id="btn-start-local" class="btn btn-primary btn-lg" type="button">Local 2-Player</button>
+        <button id="btn-start-online" class="btn btn-secondary btn-lg" type="button">Online 1v1 (Lobby Code)</button>
+        <button id="btn-menu-instructions" class="btn btn-ghost btn-lg" type="button">Instructions</button>
+        <button id="btn-menu-reset" class="btn btn-ghost btn-sm" type="button">Reset Local Game</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 1B: ONLINE LOBBY MENU -->
+    <section id="screen-online-menu" class="screen card hidden">
+      <div class="screen-header">
+        <div>
+          <p class="eyebrow">Online 1v1</p>
+          <h2>Create or Join a Lobby</h2>
+        </div>
+        <button id="btn-online-back" class="btn btn-ghost btn-sm" type="button">Back to Menu</button>
+      </div>
+
+      <div class="field online-name-field">
+        <label for="input-online-name">Your Display Name</label>
+        <input id="input-online-name" type="text" maxlength="20" placeholder="Captain" value="Captain" />
+      </div>
+
+      <p id="online-menu-error" class="error-msg hidden" role="alert"></p>
+
+      <div class="online-options">
+        <div class="online-box">
+          <h3>Host a New Match</h3>
+          <p class="hint">Generates a fresh, unique 6-character lobby code to share with your friend.</p>
+          <button id="btn-create-lobby" class="btn btn-primary btn-block" type="button">Create New Lobby</button>
+        </div>
+
+        <form id="form-join-lobby" class="online-box">
+          <h3>Join Friend's Match</h3>
+          <p class="hint">Enter the 6-character lobby code shared by your friend.</p>
+          <div class="join-row">
+            <input id="input-lobby-code" class="code-input" type="text" maxlength="6" placeholder="ABC123" autocomplete="off" required />
+            <button type="submit" class="btn btn-secondary">Join</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SCREEN 1C: LOBBY WAITING ROOM -->
+    <section id="screen-lobby-wait" class="screen card pass-card hidden">
+      <p class="eyebrow">Lobby Created</p>
+      <h2>Share This Lobby Code</h2>
+      <div class="code-display-row">
+        <span id="wait-lobby-code" class="code-display">------</span>
+        <button id="btn-copy-code" class="btn btn-secondary btn-sm" type="button">Copy Code</button>
+      </div>
+      <p id="wait-lobby-status" class="subtitle">Waiting for your friend to join...</p>
+      <button id="btn-cancel-lobby" class="btn btn-ghost" type="button">Cancel &amp; Back</button>
+    </section>
+
+    <!-- SCREEN 2A: LOCAL PLAYER NAMES -->
+    <section id="screen-names" class="screen card hidden">
+      <h2>Local Player Setup</h2>
+      <p class="subtitle">Enter both players' names before placing ships privately.</p>
+      <form id="form-names" class="names-form">
+        <div class="field">
+          <label for="input-p1-name">Player 1 Name</label>
+          <input id="input-p1-name" type="text" maxlength="20" placeholder="Player 1" value="Player 1" required />
+        </div>
+        <div class="field">
+          <label for="input-p2-name">Player 2 Name</label>
+          <input id="input-p2-name" type="text" maxlength="20" placeholder="Player 2" value="Player 2" required />
+        </div>
+        <div class="form-actions">
+          <button type="button" id="btn-names-back" class="btn btn-ghost">Back</button>
+          <button type="submit" class="btn btn-primary">Continue to Ship Placement</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SCREEN 2B: SHIP PLACEMENT -->
+    <section id="screen-placement" class="screen card hidden">
+      <div class="screen-header">
+        <div>
+          <p class="eyebrow">Secret Fleet Deployment</p>
+          <h2 id="placement-player-title">Player 1: Place Your Ships</h2>
+        </div>
+        <div class="placement-controls">
+          <button id="btn-orientation" class="btn btn-secondary" type="button">Orientation: Horizontal (H)</button>
+          <button id="btn-randomize" class="btn btn-secondary" type="button">Randomize</button>
+          <button id="btn-clear-ships" class="btn btn-ghost" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="placement-layout">
+        <aside class="ship-roster">
+          <h3>Your Fleet (5 Ships)</h3>
+          <p class="hint">Select a ship, then click a cell on the grid. Press <kbd>R</kbd> to rotate.</p>
+          <ul id="ship-list" class="ship-list"></ul>
+          <p id="placement-error" class="error-msg hidden" role="alert"></p>
+          <button id="btn-confirm-fleet" class="btn btn-primary btn-block" type="button" disabled>Confirm Fleet</button>
+        </aside>
+
+        <div class="grid-wrapper">
+          <div id="placement-grid" class="board-container" aria-label="Ship placement grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ONLINE WAITING FOR OPPONENT FLEET -->
+    <section id="screen-online-wait" class="screen card pass-card hidden">
+      <p class="eyebrow">Fleet Locked In</p>
+      <h2>Waiting for Opponent</h2>
+      <p id="online-wait-subtitle" class="subtitle">Your ships are deployed. Waiting for your opponent to finish placing their fleet...</p>
+    </section>
+
+    <!-- INTERSTITIAL: PASS THE DEVICE (LOCAL ONLY) -->
+    <section id="screen-pass" class="screen card pass-card hidden">
+      <p class="eyebrow">Privacy Screen</p>
+      <h2 id="pass-title">Pass the device to Player 2</h2>
+      <p id="pass-subtitle" class="subtitle">Make sure your opponent cannot see the screen before continuing.</p>
+      <button id="btn-pass-ready" class="btn btn-primary btn-lg" type="button">I'm Ready</button>
+    </section>
+
+    <!-- SCREEN 3: GAMEPLAY -->
+    <section id="screen-gameplay" class="screen card hidden">
+      <div class="hud">
+        <div class="hud-turn">
+          <p id="gameplay-turn-eyebrow" class="eyebrow">Current Turn</p>
+          <h2 id="gameplay-turn-name">Player 1</h2>
+        </div>
+        <div class="hud-stats">
+          <div class="stat-pill">
+            <span class="stat-label">Attempts Left</span>
+            <strong id="hud-attempts">20 / 20</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Ships Destroyed</span>
+            <strong id="hud-destroyed">0 / 5</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="attack-feedback" class="feedback-banner hidden" role="status">
+        <span id="attack-feedback-text"></span>
+        <button id="btn-next-turn" class="btn btn-primary btn-sm" type="button">Pass Device</button>
+      </div>
+
+      <p id="gameplay-error" class="error-msg hidden" role="alert"></p>
+
+      <div class="gameplay-board-area">
+        <div class="board-header-row">
+          <h3 id="target-grid-label">Opponent's Waters — Click a cell to attack</h3>
+          <div class="legend">
+            <span><i class="swatch swatch-hit"></i> Hit (+0.5)</span>
+            <span><i class="swatch swatch-sunk"></i> Sunk (+2 Bonus)</span>
+            <span><i class="swatch swatch-miss"></i> Miss (0)</span>
+          </div>
+        </div>
+        <div id="attack-grid" class="board-container" aria-label="Opponent attack grid"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: RESULTS -->
+    <section id="screen-results" class="screen card hidden">
+      <p class="eyebrow">Match Complete</p>
+      <h2 id="results-winner-title">Player 1 Wins!</h2>
+      <p id="results-winner-reason" class="subtitle"></p>
+
+      <div id="results-cards" class="results-grid"></div>
+
+      <div class="results-actions">
+        <button id="btn-play-again" class="btn btn-primary btn-lg" type="button">Play Again</button>
+        <button id="btn-results-menu" class="btn btn-ghost btn-lg" type="button">Main Menu</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- INSTRUCTIONS MODAL -->
+  <div id="modal-instructions" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h2 id="modal-title">How to Play Battleship</h2>
+        <button id="btn-close-instructions" class="btn btn-ghost btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <ul>
+          <li><strong>Grid &amp; Fleet:</strong> Each player places 5 ships on a 9×9 grid (A–I, 1–9): one 5-cell, one 4-cell, one 3-cell, and two 2-cell ships (16 cells total). Ships cannot overlap.</li>
+          <li><strong>Local or Online 1v1:</strong> Play hot-seat on one computer, or create a unique 6-character <strong>Lobby Code</strong> so a friend can join from another browser.</li>
+          <li><strong>Turns &amp; Attempts:</strong> Players take turns attacking one cell per turn, up to <strong>20 attempts</strong> each. Attacking an already targeted cell is not allowed and does not use an attempt.</li>
+          <li><strong>Scoring:</strong>
+            <ul>
+              <li>Individual ship cell hit: <strong>+0.5 points</strong></li>
+              <li>Completely destroying a ship: <strong>+2 bonus points</strong> (awarded once per ship)</li>
+              <li>Missed attack: <strong>0 points</strong></li>
+            </ul>
+          </li>
+          <li><strong>Winning:</strong> Destroy all 5 opponent ships within 20 attempts to win immediately. If neither player destroys all 5 ships after 20 attempts each, the higher total score wins (equal scores result in a Draw).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
