@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://battleship-k24u.onrender.com/api/$1"
+    }
+  ]
+}
